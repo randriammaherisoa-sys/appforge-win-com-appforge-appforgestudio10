@@ -14,7 +14,6 @@
   "build": {
     "appId": "com.appforge.appforgestudio10",
     "productName": "AppForge Studio 10",
-    "forceCodeSigning": false,
     "directories": {
       "output": "release_win"
     },
@@ -32,8 +31,7 @@
           ]
         }
       ],
-      "icon": "build/icon.ico",
-      "signAndEditExecutable": false
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
