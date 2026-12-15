@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           npm install --no-audit --no-fund
-          npx electron-builder --win nsis --x64
+          npx electron-builder --win nsis --x64 --publish never
           mkdir -p dist release_out
           FOUND_EXE=$(find release_win -maxdepth 1 -type f -name "*.exe" | head -n 1)
           if [ -z "$FOUND_EXE" ]; then echo "Aucun fichier .exe généré"; exit 1; fi
