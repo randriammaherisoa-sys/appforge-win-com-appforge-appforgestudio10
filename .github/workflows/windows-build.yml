@@ -9,7 +9,6 @@ permissions:
   contents: write
 env:
   CSC_IDENTITY_AUTO_DISCOVERY: "false"
-  WIN_CSC_LINK: ""
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -17,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Build Web Bundle if Node/React Project
         shell: bash
         run: |
@@ -33,7 +32,7 @@ jobs:
         shell: bash
         run: |
           npm install --no-audit --no-fund
-          npx electron-builder --win nsis --x64 --config.win.signAndEditExecutable=false
+          npx electron-builder --win nsis --x64
           mkdir -p dist release_out
           FOUND_EXE=$(find release_win -maxdepth 1 -type f -name "*.exe" | head -n 1)
           if [ -z "$FOUND_EXE" ]; then echo "Aucun fichier .exe généré"; exit 1; fi
