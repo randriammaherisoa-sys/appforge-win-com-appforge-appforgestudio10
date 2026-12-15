@@ -1,0 +1,62 @@
+name: Build Windows Installer (.EXE)
+on:
+  push:
+    branches: [ main, master ]
+    paths-ignore:
+      - 'dist/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  CSC_IDENTITY_AUTO_DISCOVERY: "false"
+  WIN_CSC_LINK: ""
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build Web Bundle if Node/React Project
+        shell: bash
+        run: |
+          if [ -d "app_src" ] && [ -f "app_src/package.json" ]; then
+            cd app_src
+            npm install --legacy-peer-deps
+            npm run build
+            cd ..
+            rm -rf www && mkdir -p www
+            if [ -d "app_src/dist" ]; then cp -r app_src/dist/* www/; elif [ -d "app_src/build" ]; then cp -r app_src/build/* www/; fi
+          fi
+      - name: Install Electron & Package Windows Setup.exe
+        shell: bash
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis --x64 --config.win.signAndEditExecutable=false
+          mkdir -p dist release_out
+          FOUND_EXE=$(find release_win -maxdepth 1 -type f -name "*.exe" | head -n 1)
+          if [ -z "$FOUND_EXE" ]; then echo "Aucun fichier .exe généré"; exit 1; fi
+          cp "$FOUND_EXE" "dist/appforge-win-com-appforge-appforgestudio10-Setup.exe"
+          cp "$FOUND_EXE" "release_out/appforge-win-com-appforge-appforgestudio10-Setup.exe"
+      - name: Commit Windows .EXE for Direct Download
+        shell: bash
+        run: |
+          git config user.name "AppForge Bot"
+          git config user.email "bot@appforge.studio"
+          git pull --rebase origin main || git pull --rebase origin master || true
+          git add -f "dist/appforge-win-com-appforge-appforgestudio10-Setup.exe"
+          git commit -m "build: publish appforge-win-com-appforge-appforgestudio10-Setup.exe [skip ci]" || true
+          git push origin HEAD || true
+      - name: Publish Windows Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-win-build
+          name: "Windows Installer (AppForge Studio 10)"
+          make_latest: true
+          files: release_out/appforge-win-com-appforge-appforgestudio10-Setup.exe
+      - name: Upload Windows .EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: appforge-win-com-appforge-appforgestudio10-exe
+          path: dist/appforge-win-com-appforge-appforgestudio10-Setup.exe
