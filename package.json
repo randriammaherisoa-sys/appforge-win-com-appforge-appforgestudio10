@@ -5,7 +5,7 @@
   "author": "Mahery Randriamasy",
   "main": "main.js",
   "scripts": {
-    "dist": "electron-builder --win nsis --x64"
+    "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "electron": "31.7.7",
@@ -14,6 +14,7 @@
   "build": {
     "appId": "com.appforge.appforgestudio10",
     "productName": "AppForge Studio 10",
+    "publish": null,
     "directories": {
       "output": "release_win"
     },
