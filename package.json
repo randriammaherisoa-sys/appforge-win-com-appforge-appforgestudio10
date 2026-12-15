@@ -1,0 +1,47 @@
+{
+  "name": "appforge-win-com-appforge-appforgestudio10",
+  "version": "1.0.0",
+  "description": "AppForge Studio 10 pour Windows",
+  "author": "Mahery Randriamasy",
+  "main": "main.js",
+  "scripts": {
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "com.appforge.appforgestudio10",
+    "productName": "AppForge Studio 10",
+    "forceCodeSigning": false,
+    "directories": {
+      "output": "release_win"
+    },
+    "files": [
+      "main.js",
+      "www/**/*",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AppForge Studio 10"
+    }
+  }
+}
