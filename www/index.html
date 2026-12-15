@@ -5491,64 +5491,52 @@
         }
 
         async function generateWindowsIcoBase64(proj) {
-            const sizes = [256, 48, 32];
-            const pngBuffers = [];
-            for (const sz of sizes) {
-                const canvas = document.createElement('canvas');
-                canvas.width = sz;
-                canvas.height = sz;
-                const ctx = canvas.getContext('2d');
+            const sz = 256;
+            const canvas = document.createElement('canvas');
+            canvas.width = sz;
+            canvas.height = sz;
+            const ctx = canvas.getContext('2d');
 
-                if (proj.iconDataUrl && proj.iconDataUrl.startsWith('data:image/')) {
-                    await new Promise(resolve => {
-                        const img = new Image();
-                        img.onload = () => { ctx.drawImage(img, 0, 0, sz, sz); resolve(); };
-                        img.onerror = resolve;
-                        img.src = proj.iconDataUrl;
-                    });
-                } else {
-                    const grad = ctx.createLinearGradient(0, 0, sz, sz);
-                    grad.addColorStop(0, '#3DDC84');
-                    grad.addColorStop(1, proj.statusColor || '#0f172a');
-                    ctx.fillStyle = grad;
-                    ctx.beginPath();
-                    ctx.roundRect(1, 1, sz - 2, sz - 2, Math.max(4, Math.round(sz * 0.2)));
-                    ctx.fill();
-                    ctx.fillStyle = '#090F1E';
-                    ctx.font = `bold ${Math.round(sz * 0.42)}px Inter, sans-serif`;
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    const initials = (proj.name || 'AF').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-                    ctx.fillText(initials, sz / 2, sz / 2 + Math.round(sz * 0.03));
-                }
-
-                const pngBlob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-                pngBuffers.push({ size: sz, bytes: new Uint8Array(await pngBlob.arrayBuffer()) });
+            if (proj.iconDataUrl && proj.iconDataUrl.startsWith('data:image/')) {
+                await new Promise(resolve => {
+                    const img = new Image();
+                    img.onload = () => { ctx.drawImage(img, 0, 0, sz, sz); resolve(); };
+                    img.onerror = resolve;
+                    img.src = proj.iconDataUrl;
+                });
+            } else {
+                const grad = ctx.createLinearGradient(0, 0, sz, sz);
+                grad.addColorStop(0, '#3DDC84');
+                grad.addColorStop(1, proj.statusColor || '#0f172a');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(12, 12, 232, 232, 52);
+                ctx.fill();
+                ctx.fillStyle = '#090F1E';
+                ctx.font = 'bold 104px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const initials = (proj.name || 'AF').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                ctx.fillText(initials, 128, 134);
             }
 
-            const count = pngBuffers.length;
-            const headerSize = 6 + count * 16;
-            const header = new Uint8Array(headerSize);
+            const pngBlob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+            const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+            const header = new Uint8Array(22);
             const dv = new DataView(header.buffer);
             dv.setUint16(0, 0, true);
             dv.setUint16(2, 1, true);
-            dv.setUint16(4, count, true);
+            dv.setUint16(4, 1, true);
+            header[6] = 0;
+            header[7] = 0;
+            header[8] = 0;
+            header[9] = 0;
+            dv.setUint16(10, 1, true);
+            dv.setUint16(12, 32, true);
+            dv.setUint32(14, pngBytes.length, true);
+            dv.setUint32(18, 22, true);
 
-            let currentOffset = headerSize;
-            pngBuffers.forEach((entry, idx) => {
-                const pos = 6 + idx * 16;
-                header[pos] = entry.size >= 256 ? 0 : entry.size;
-                header[pos + 1] = entry.size >= 256 ? 0 : entry.size;
-                header[pos + 2] = 0;
-                header[pos + 3] = 0;
-                dv.setUint16(pos + 4, 1, true);
-                dv.setUint16(pos + 6, 32, true);
-                dv.setUint32(pos + 8, entry.bytes.length, true);
-                dv.setUint32(pos + 12, currentOffset, true);
-                currentOffset += entry.bytes.length;
-            });
-
-            const icoBlob = new Blob([header, ...pngBuffers.map(p => p.bytes)], { type: 'image/x-icon' });
+            const icoBlob = new Blob([header, pngBytes], { type: 'image/x-icon' });
             return blobToBase64Chunked(icoBlob);
         }
 
@@ -5636,13 +5624,11 @@
                     build: {
                         appId: proj.packageId,
                         productName: safeWinProductName,
-                        forceCodeSigning: false,
                         directories: { output: 'release_win' },
                         files: ['main.js', 'www/**/*', 'build/icon.ico'],
                         win: {
                             target: [{ target: 'nsis', arch: ['x64'] }],
-                            icon: 'build/icon.ico',
-                            signAndEditExecutable: false
+                            icon: 'build/icon.ico'
                         },
                         nsis: {
                             oneClick: false,
@@ -5706,7 +5692,6 @@ permissions:
   contents: write
 env:
   CSC_IDENTITY_AUTO_DISCOVERY: "false"
-  WIN_CSC_LINK: ""
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -5714,7 +5699,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Build Web Bundle if Node/React Project
         shell: bash
         run: |
@@ -5730,7 +5715,7 @@ jobs:
         shell: bash
         run: |
           npm install --no-audit --no-fund
-          npx electron-builder --win nsis --x64 --config.win.signAndEditExecutable=false
+          npx electron-builder --win nsis --x64
           mkdir -p dist release_out
           FOUND_EXE=$(find release_win -maxdepth 1 -type f -name "*.exe" | head -n 1)
           if [ -z "$FOUND_EXE" ]; then echo "Aucun fichier .exe généré"; exit 1; fi
@@ -5814,6 +5799,11 @@ jobs:
                                 if (stepLabel) stepLabel.textContent = 'Installateur Windows .EXE généré !';
                                 if (title) title.textContent = 'Votre logiciel Windows (.EXE) est prêt !';
                                 appendBuildLog(logs, `[SUCCESS] Installateur ${cleanExeName} prêt !`, true);
+                                const pill = document.getElementById('result-status-pill');
+                                if (pill) {
+                                    pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-700 dark:text-[#3DDC84] border border-emerald-400/35 mb-1';
+                                    pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#3DDC84]"></span><span>Build Réussi</span>';
+                                }
                                 document.getElementById('result-file-info').textContent = `${safeWinProductName}-Setup.exe • Téléchargement lancé`;
 
                                 lastCompiledArtifactInfo = {
@@ -5852,6 +5842,11 @@ jobs:
                                 } catch (je) {}
                                 document.getElementById('result-title-text').textContent = 'Échec de génération Windows';
                                 document.getElementById('result-file-info').textContent = 'Consultez le journal détaillé sur GitHub Actions';
+                                const pill = document.getElementById('result-status-pill');
+                                if (pill) {
+                                    pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-400/35 mb-1';
+                                    pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>Échec du Build</span>';
+                                }
                                 lastCompiledArtifactInfo = {
                                     owner,
                                     repo: repoSlug,
